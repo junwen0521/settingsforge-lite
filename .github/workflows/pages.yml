@@ -1,31 +1,27 @@
-name: Build demo.gif and deploy SettingsForge Lite to GitHub Pages
+name: Build demo.gif from base64 source
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'assets-b64/**'
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: build-demo-gif
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Decode demo.gif from base64 source
         run: |
           base64 -d assets-b64/demo.gif.b64 > demo.gif
-          ls -la demo.gif
           sha256sum demo.gif
       - name: Commit decoded demo.gif if changed
         run: |
@@ -38,22 +34,3 @@ jobs:
             git commit -m "Build demo.gif from base64 source [skip ci]"
             git push origin HEAD:main
           fi
-      - name: Try to enable GitHub Pages from branch main, root /
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/${GITHUB_REPOSITORY}/pages" || true
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages" -f "source[branch]=main" -f "source[path]=/" && echo "branch pages enabled" || echo "branch pages POST not permitted"
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Stage site
-        run: |
-          mkdir -p _site
-          cp index.html .nojekyll demo.gif README.md _site/
-          ls -la _site
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
