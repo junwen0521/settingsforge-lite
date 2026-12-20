@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SettingsForge Pro — Interactive Preview &amp; Schema Configurator</title>
+<style>
+:root{--bg:#12151c;--panel:#1c212b;--row:#262b38;--text:#ebf0f7;--muted:#9ea8bd;--accent:#4d9efa;--accentText:#fff;--control:#333b4a;--warning:#fab840;--overlay:rgba(0,0,0,.7);--page:#0b0d12;}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;background:var(--page);color:#e6e9ef;min-height:100vh}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;border-bottom:1px solid #232834;background:#0f1218;flex-wrap:wrap}
+header.top h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+header.top h1 span{color:#4d9efa}
+header.top .sub{font-size:13px;color:#8b94a7;margin-top:2px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:9px 16px;background:#2a3140;color:#e6e9ef}
+button:hover{filter:brightness(1.12)}
+.themeBtn.active{outline:2px solid #4d9efa}
+.primary{background:#2f7fe0;color:#fff;font-weight:600}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;padding:22px 28px}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}}
+/* ---- simulated game menu ---- */
+.stage{background:radial-gradient(ellipse at 30% 20%,#26324a 0%,#131824 55%,#0a0c11 100%);border-radius:12px;padding:26px;position:relative;border:1px solid #232834;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 64px)}
+.menu{position:relative;background:var(--bg);color:var(--text);border-radius:10px;max-width:980px;margin:0 auto;box-shadow:0 20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:20px 30px 10px}
+.mhead h2{margin:0;font-size:30px;letter-spacing:2px}
+.unsaved{color:var(--warning);font-size:17px;font-weight:600}
+.tabs{display:flex;gap:10px;padding:8px 22px 12px}
+.tab{flex:1;background:var(--control);color:var(--text);font-size:18px;padding:12px;border-radius:6px}
+.tab.active{background:var(--accent);color:var(--accentText);font-weight:600}
+.pages{flex:1;margin:0 22px;background:var(--panel);border-radius:8px;padding:14px 16px;overflow:visible}
+.page{display:none}.page.active{display:block}
+.row{display:flex;align-items:center;gap:14px;background:var(--row);border-radius:6px;padding:8px 18px;margin-bottom:9px;min-height:54px}
+.row label.lbl{flex:1;font-size:17px;min-width:200px}
+.row .ctl{width:330px;display:flex;align-items:center;gap:10px}
+.row .val{width:170px;text-align:right;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+select{font:inherit;width:100%;padding:8px 10px;border-radius:5px;border:1px solid rgba(128,128,128,.35);background:var(--control);color:var(--text);font-size:16px}
+input[type=range]{width:100%;accent-color:var(--accent);height:6px}
+.switch{position:relative;width:54px;height:30px;flex:none;margin-left:auto}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:var(--control);border-radius:15px;transition:.15s;border:1px solid rgba(128,128,128,.4)}
+.switch span::before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:var(--muted);transition:.15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::before{transform:translateX(24px);background:var(--accentText)}
+.keybtn{width:160px;background:var(--control);color:var(--text);font-size:15px;padding:8px}
+.keybtn.listening{outline:2px dashed var(--accent);color:var(--accent)}
+.sectionTitle{font-size:14px;letter-spacing:1.5px;color:var(--muted);margin:14px 4px 8px;text-transform:uppercase}
+.mfoot{display:flex;align-items:center;gap:12px;padding:16px 22px}
+.mfoot .status{flex:1;color:var(--muted);font-size:15px}
+.mfoot button{min-width:150px;background:var(--control);color:var(--text);font-size:16px}
+.mfoot button.apply{background:var(--accent);color:var(--accentText);font-weight:600}
+.modal{position:absolute;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:5}
+.modal.show{display:flex}
+.dialog{background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:10px;width:560px;padding:28px 30px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dialog h3{margin:0 0 10px;font-size:26px}
+.dialog p{font-size:18px;color:var(--muted);margin:8px 0 16px}
+.dialog .count{font-size:56px;font-weight:700;color:var(--accent);line-height:1}
+.bar{height:8px;background:var(--control);border-radius:4px;margin:16px 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:100%}
+.dialog .actions{display:flex;gap:14px}
+.dialog .actions button{flex:1;padding:13px;font-size:18px;background:var(--control);color:var(--text)}
+.dialog .actions button.keep{background:var(--accent);color:var(--accentText);font-weight:600}
+/* ---- side panel ---- */
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:#141821;border:1px solid #232834;border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:16px}
+.card p{font-size:13px;color:#9aa3b5;line-height:1.5;margin:6px 0}
+canvas{width:100%;height:170px;background:#0c0f15;border-radius:6px;display:block}
+.kv{display:flex;justify-content:space-between;font-size:14px;margin:4px 0;color:#c5ccda}
+.kv b{color:#fff;font-variant-numeric:tabular-nums}
+.card button{width:100%;margin-top:8px}
+pre{background:#0c0f15;border-radius:6px;padding:10px;font-size:11px;max-height:220px;overflow:auto;color:#b9c3d6;margin:8px 0 0}
+.locked{position:relative}
+.lockbox{border:1px dashed #3b82f6;border-radius:8px;padding:12px;margin-top:8px;background:#0f1626}
+.lockbox a.cta{display:block;text-align:center;background:#22a55a;color:#fff;text-decoration:none;padding:11px;border-radius:6px;font-weight:700;margin-top:8px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#2a3140;color:#aeb7c9;margin-left:6px}
+footer{padding:10px 28px 24px;color:#7c8598;font-size:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f8a4c;color:#fff;padding:10px 18px;border-radius:6px;display:none;z-index:20}
+</style>
+</head>
+<body data-edition="lite">
+<header class="top">
+  <div>
+    <h1>SettingsForge <span>Pro</span> <small id="editionLabel" style="font-weight:400;color:#8b94a7">— Interactive Preview &amp; Schema Configurator</small></h1>
+    <div class="sub">Unity Graphics · Audio · Rebindable Input · Accessibility settings menu toolkit. Preview themes, tune defaults, test the dB curve, revert modal and key rebinding.</div>
+  </div>
+  <div class="toolbar" role="group" aria-label="Theme">
+    <span style="font-size:13px;color:#8b94a7">Theme</span>
+    <button class="themeBtn active" data-theme="DarkSlate" id="themeDarkSlate">Dark Slate</button>
+    <button class="themeBtn" data-theme="SciFiNeon" id="themeSciFiNeon">Sci-Fi Neon</button>
+    <button class="themeBtn" data-theme="CozyParchment" id="themeCozyParchment">Cozy Parchment</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="stage" id="stage">
+    <div class="menu" id="menu">
+      <div class="mhead"><h2>SETTINGS</h2><div class="unsaved" id="unsaved" hidden>● Unsaved changes</div></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="graphics" id="tabGraphics">Graphics</button>
+        <button class="tab" data-tab="audio" id="tabAudio">Audio</button>
+        <button class="tab" data-tab="controls" id="tabControls">Controls</button>
+        <button class="tab" data-tab="accessibility" id="tabAccessibility">Accessibility</button>
+      </div>
+      <div class="pages">
+        <div class="page active" id="page-graphics"></div>
+        <div class="page" id="page-audio"></div>
+        <div class="page" id="page-controls"></div>
+        <div class="page" id="page-accessibility"></div>
+      </div>
+      <div class="mfoot">
+        <div class="status" id="status">Edit defaults, then Apply.</div>
+        <button id="btnReset">Reset Category</button>
+        <button class="apply" id="btnApply">Apply</button>
+        <button id="btnBack">Back</button>
+      </div>
+    </div>
+    <div class="modal" id="revertModal" role="dialog" aria-modal="true">
+      <div class="dialog">
+        <h3>Keep these display settings?</h3>
+        <p id="revertDesc"></p>
+        <div class="count" id="revertCount">10</div>
+        <p>Reverting to previous settings in <span id="revertSecs">10</span> seconds…</p>
+        <div class="bar"><i id="revertBar"></i></div>
+        <div class="actions"><button class="keep" id="btnKeep">Keep Changes</button><button id="btnRevert">Revert</button></div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h3>Live Logarithmic Audio Curve</h3>
+      <p>dB = 20 · log10(linear), floored at <span id="minDbLabel">−80</span> dB. Matches <code>SettingsAudioMath.LinearToDecibels</code>.</p>
+      <canvas id="dbCanvas" width="640" height="340"></canvas>
+      <div class="kv"><span>Master slider</span><b id="dbLinear">100%</b></div>
+      <div class="kv"><span>Mixer value</span><b id="dbValue">0.0 dB</b></div>
+      <div class="kv"><span>Round-trip</span><b id="dbRound">1.000</b></div>
+      <label class="kv" style="margin-top:6px"><span>Test slider</span></label>
+      <input type="range" id="dbTest" min="0" max="1" step="0.01" value="1">
+    </div>
+    <div class="card">
+      <h3>Display Revert Safety</h3>
+      <p>Change Resolution or Display Mode and press <b>Apply</b>: the 10-second “Keep these display settings?” modal appears and auto-reverts on timeout.</p>
+      <div class="kv"><span>Confirmed display</span><b id="confirmedDisplay">—</b></div>
+      <div class="kv"><span>Last revert result</span><b id="revertResult">—</b></div>
+      <button id="btnSimTimeout">Simulate: change to 1600 × 900 &amp; Apply</button>
+    </div>
+    <div class="card" id="exportCard">
+      <h3>Export Defaults <span class="badge" id="exportBadge">settingsforge_defaults.json</span></h3>
+      <p>Exports the schema v1 JSON that <code>SettingsProfileAsset</code> / <code>SettingsStorage</code> read.</p>
+      <div class="fullOnly">
+        <button class="primary" id="btnExport">Download settingsforge_defaults.json</button>
+        <button id="btnCopy">Copy JSON</button>
+      </div>
+      <div class="liteOnly lockbox" hidden>
+        <b>🔒 Full JSON export &amp; Unity package</b>
+        <p>The Lite preview lets you try every theme, tab, the dB curve, the revert modal and key rebinding. Exporting ready-to-import defaults and the full Unity C# package is part of SettingsForge Pro.</p>
+        <a class="cta" id="gumroadCta" href="https://wuyoung.gumroad.com/l/settingsforge-pro" target="_blank" rel="noopener">Get SettingsForge Pro — $6.99</a>
+      </div>
+      <pre id="jsonPreview"></pre>
+    </div>
+    <div class="card">
+      <h3>Keyboard</h3>
+      <p>Open <b>Controls</b>, click a key slot, then press any key. <b>Esc</b> cancels. Duplicate keys are swapped automatically.</p>
+    </div>
+  </aside>
+</div>
+<footer>SettingsForge Pro v1.0 · by Zhang Jun Wen · <a href="https://junwen0521.itch.io/" style="color:#8fb8ff">junwen0521.itch.io</a> · Runs fully offline in your browser; nothing is uploaded. Built with AI assistance and reviewed before release.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+const LITE = document.body.dataset.edition === "lite";
+if (LITE) {
+  document.querySelectorAll(".fullOnly").forEach(e => e.hidden = true);
+  document.querySelectorAll(".liteOnly").forEach(e => e.hidden = false);
+  document.getElementById("editionLabel").textContent = "— Free Lite Preview";
+}
+
+const THEMES = {
+  DarkSlate: {bg:"#12151c",panel:"#1c212b",row:"#262b38",text:"#ebf0f7",muted:"#9ea8bd",accent:"#4d9efa",accentText:"#ffffff",control:"#333b4a",warning:"#fab840",overlay:"rgba(0,0,0,.7)"},
+  SciFiNeon: {bg:"#050814",panel:"#0a1224",row:"#0f1a30",text:"#ccfaff",muted:"#73b3cc",accent:"#0df2e6",accentText:"#030d14",control:"#172442",warning:"#ff4db3",overlay:"rgba(0,5,15,.8)"},
+  CozyParchment: {bg:"#ede0c2",panel:"#f5ebd1",row:"#e6d6b3",text:"#402e1f",muted:"#7a6147",accent:"#9e6133",accentText:"#fff7e6",control:"#d6c299",warning:"#cc5926",overlay:"rgba(64,46,26,.6)"}
+};
+const RESOLUTIONS = [[1280,720,60],[1366,768,60],[1600,900,60],[1920,1080,144],[2560,1440,165],[3840,2160,60]];
+const QUALITY = ["Very Low","Low","Medium","High","Very High","Ultra"];
+const FPS = [30,60,90,120,144,240,-1];
+const LANGS = [["en","English"],["ja","Japanese"],["ko","Korean"],["zh-Hans","Chinese (Simplified)"],["zh-Hant","Chinese (Traditional)"],["fr","French"],["de","German"],["es","Spanish"],["pt-BR","Portuguese (Brazil)"]];
+
+function defaults(){
+  return {
+    schemaVersion: 1,
+    graphics:{resolutionWidth:1920,resolutionHeight:1080,refreshRateHz:144,fullScreenMode:1,qualityLevel:2,vSyncCount:1,targetFrameRate:-1,antiAliasing:2,fieldOfView:60,renderScale:1,uiScale:1},
+    audio:{masterVolume:1,musicVolume:0.8,sfxVolume:1,voiceVolume:1,ambientVolume:0.8,muteOnUnfocus:false,monoAudio:false},
+    controls:{mouseSensitivityX:1,mouseSensitivityY:1,invertY:false,invertX:false,gamepadDeadzone:0.15,vibrationEnabled:true,
+      keyBindings:[
+        {actionName:"MoveForward",primaryKeyCode:"W",secondaryKeyCode:"UpArrow"},
+        {actionName:"MoveBack",primaryKeyCode:"S",secondaryKeyCode:"DownArrow"},
+        {actionName:"MoveLeft",primaryKeyCode:"A",secondaryKeyCode:"LeftArrow"},
+        {actionName:"MoveRight",primaryKeyCode:"D",secondaryKeyCode:"RightArrow"},
+        {actionName:"Jump",primaryKeyCode:"Space",secondaryKeyCode:"None"},
+        {actionName:"Sprint",primaryKeyCode:"LeftShift",secondaryKeyCode:"None"},
+        {actionName:"Interact",primaryKeyCode:"E",secondaryKeyCode:"None"},
+        {actionName:"Pause",primaryKeyCode:"Escape",secondaryKeyCode:"None"}]},
+    accessibility:{subtitleSize:1,subtitleBgOpacity:0.6,screenShakeIntensity:1,reduceMotion:false,highContrastUi:false,colorblindMode:0,holdToSprint:false,holdToAim:false,languageCode:"en"},
+    theme:"DarkSlate"
+  };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+let DEF = defaults();
+let current = clone(DEF), applied = clone(DEF), saved = clone(DEF);
+let tab = "graphics", theme = "DarkSlate";
+let listening = null; // {action, slot, btn}
+let revert = null; // {prev, candidate, remaining, timer, last}
+
+// ---- audio math (mirrors C#) ----
+function linearToDb(l, minDb=-80){ if(!isFinite(l)) return minDb; if(l<=0.0001) return minDb; return Math.max(minDb, Math.min(0, 20*Math.log10(Math.max(0.0001, Math.min(1,l))))); }
+function dbToLinear(db, minDb=-80){ if(!isFinite(db) || db<=minDb) return 0; if(db>=0) return 1; return Math.pow(10, db/20); }
+function fmtDb(db){ return db<=-80 ? "-inf dB" : db.toFixed(1) + " dB"; }
+const pct = v => Math.round(v*100) + "%";
+
+// ---- DOM helpers ----
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+function row(page, label){ const r = el("div","row"); r.appendChild(el("label","lbl",label)); page.appendChild(r); return r; }
+function sliderRow(page, label, obj, key, min, max, step, fmt, onChange){
+  const r = row(page, label); const c = el("div","ctl"); const s = el("input"); s.type="range"; s.min=min; s.max=max; s.step=step; s.value=obj[key];
+  s.id = "sl_" + key; s.setAttribute("aria-label", label);
+  const v = el("div","val", fmt(obj[key]));
+  s.addEventListener("input", () => { obj[key] = parseFloat(s.value); v.textContent = fmt(obj[key]); markDirty(); if(onChange) onChange(obj[key]); });
+  c.appendChild(s); r.appendChild(c); r.appendChild(v);
+}
+function selectRow(page, label, id, options, value, onChange){
+  const r = row(page, label); const c = el("div","ctl"); const s = el("select"); s.id = id; s.setAttribute("aria-label", label);
+  options.forEach((o,i) => { const op = el("option", null, o.label); op.value = o.value; s.appendChild(op); });
+  s.value = String(value);
+  s.addEventListener("change", () => { onChange(s.value); markDirty(); });
+  c.appendChild(s); r.appendChild(c); r.appendChild(el("div","val",""));
+}
+function toggleRow(page, label, obj, key, onChange){
+  const r = row(page, label); const l = el("label","switch"); const i = el("input"); i.type="checkbox"; i.checked = !!obj[key]; i.id = "tg_" + key; i.setAttribute("aria-label", label);
+  i.addEventListener("change", () => { obj[key] = i.checked; markDirty(); if(onChange) onChange(i.checked); });
+  l.appendChild(i); l.appendChild(el("span")); r.appendChild(l); r.appendChild(el("div","val",""));
+}
+const volFmt = v => pct(v) + "  (" + fmtDb(linearToDb(v)) + ")";
+
+function renderAll(){
+  renderGraphics(); renderAudio(); renderControls(); renderAccessibility(); updateJson(); updateDirty(); updateConfirmed();
+}
+function renderGraphics(){
+  const p = $("page-graphics"); p.innerHTML = ""; const g = current.graphics;
+  const resOpts = RESOLUTIONS.map(r => ({value: r[0]+"x"+r[1], label: r[0]+" × "+r[1]+" @ "+r[2]+"Hz"}));
+  if(!RESOLUTIONS.some(r => r[0]===g.resolutionWidth && r[1]===g.resolutionHeight)) resOpts.push({value:g.resolutionWidth+"x"+g.resolutionHeight, label:g.resolutionWidth+" × "+g.resolutionHeight});
+  selectRow(p, "Resolution", "ddResolution", resOpts, g.resolutionWidth+"x"+g.resolutionHeight, v => { const [w,h] = v.split("x").map(Number); const m = RESOLUTIONS.find(r => r[0]===w && r[1]===h); g.resolutionWidth=w; g.resolutionHeight=h; if(m) g.refreshRateHz = m[2]; });
+  selectRow(p, "Display Mode", "ddDisplayMode", [{value:0,label:"Exclusive Fullscreen"},{value:1,label:"Borderless Window"},{value:2,label:"Windowed"}], g.fullScreenMode, v => g.fullScreenMode = +v);
+  selectRow(p, "Quality", "ddQuality", QUALITY.map((q,i)=>({value:i,label:q})), g.qualityLevel, v => g.qualityLevel = +v);
+  toggleRow(p, "VSync", { get vSync(){return g.vSyncCount>0}, set vSync(x){g.vSyncCount = x?1:0} }, "vSync");
+  selectRow(p, "Frame Rate Limit", "ddFps", FPS.map(f=>({value:f,label: f===-1?"Unlimited":f+" FPS"})), g.targetFrameRate, v => g.targetFrameRate = +v);
+  selectRow(p, "Anti-Aliasing", "ddAA", [{value:0,label:"Off"},{value:2,label:"2x MSAA"},{value:4,label:"4x MSAA"},{value:8,label:"8x MSAA"}], g.antiAliasing, v => g.antiAliasing = +v);
+  sliderRow(p, "Field of View", g, "fieldOfView", 30, 120, 1, v => Math.round(v)+"°");
+  sliderRow(p, "Render Scale", g, "renderScale", 0.25, 2, 0.05, pct);
+  sliderRow(p, "UI Scale", g, "uiScale", 0.5, 2, 0.05, pct);
+}
+function renderAudio(){
+  const p = $("page-audio"); p.innerHTML = ""; const a = current.audio;
+  sliderRow(p, "Master Volume", a, "masterVolume", 0, 1, 0.01, volFmt, v => { $("dbTest").value = v; drawDb(v); });
+  sliderRow(p, "Music Volume", a, "musicVolume", 0, 1, 0.01, volFmt);
+  sliderRow(p, "SFX Volume", a, "sfxVolume", 0, 1, 0.01, volFmt);
+  sliderRow(p, "Voice Volume", a, "voiceVolume", 0, 1, 0.01, volFmt);
+  sliderRow(p, "Ambient Volume", a, "ambientVolume", 0, 1, 0.01, volFmt);
+  toggleRow(p, "Mute When Unfocused", a, "muteOnUnfocus");
+  toggleRow(p, "Mono Audio", a, "monoAudio");
+}
+function prettyKey(k){
+  if(!k || k==="None") return "—";
+  const map = {Space:"Space", Escape:"Esc", LeftShift:"Left Shift", RightShift:"Right Shift", LeftControl:"Left Ctrl", Mouse0:"Left Mouse", Mouse1:"Right Mouse", UpArrow:"Up Arrow", DownArrow:"Down Arrow", LeftArrow:"Left Arrow", RightArrow:"Right Arrow"};
+  if(map[k]) return map[k];
+  if(/^Digit/.test(k)) return k.slice(5);
+  return k.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+function prettyAction(a){ return a.replace(/([a-z])([A-Z])/g, "$1 $2"); }
+function renderControls(){
+  const p = $("page-controls"); p.innerHTML = ""; const c = current.controls;
+  sliderRow(p, "Mouse Sensitivity X", c, "mouseSensitivityX", 0.05, 10, 0.05, v => v.toFixed(2));
+  sliderRow(p, "Mouse Sensitivity Y", c, "mouseSensitivityY", 0.05, 10, 0.05, v => v.toFixed(2));
+  toggleRow(p, "Invert X", c, "invertX");
+  toggleRow(p, "Invert Y", c, "invertY");
+  sliderRow(p, "Gamepad Deadzone", c, "gamepadDeadzone", 0, 0.9, 0.01, v => v.toFixed(2));
+  toggleRow(p, "Vibration", c, "vibrationEnabled");
+  p.appendChild(el("div","sectionTitle","Key Bindings"));
+  c.keyBindings.forEach(b => {
+    const r = el("div","row keyrow"); r.appendChild(el("label","lbl", prettyAction(b.actionName)));
+    ["primaryKeyCode","secondaryKeyCode"].forEach(slot => {
+      const btn = el("button","keybtn", prettyKey(b[slot])); btn.dataset.action = b.actionName; btn.dataset.slot = slot;
+      btn.addEventListener("click", () => startListen(b.actionName, slot, btn));
+      r.appendChild(btn);
+    });
+    p.appendChild(r);
+  });
+}
+function renderAccessibility(){
+  const p = $("page-accessibility"); p.innerHTML = ""; const x = current.accessibility;
+  selectRow(p, "Subtitle Size", "ddSubtitle", ["Small","Medium","Large","Extra Large"].map((s,i)=>({value:i,label:s})), x.subtitleSize, v => x.subtitleSize = +v);
+  sliderRow(p, "Subtitle Background Opacity", x, "subtitleBgOpacity", 0, 1, 0.05, pct);
+  sliderRow(p, "Screen Shake Intensity", x, "screenShakeIntensity", 0, 1, 0.05, pct);
+  toggleRow(p, "Reduce Motion", x, "reduceMotion");
+  toggleRow(p, "High Contrast UI", x, "highContrastUi", () => applyTheme(theme));
+  selectRow(p, "Colorblind Mode", "ddColorblind", ["Off","Protanopia","Deuteranopia","Tritanopia"].map((s,i)=>({value:i,label:s})), x.colorblindMode, v => x.colorblindMode = +v);
+  toggleRow(p, "Hold to Sprint (instead of Toggle)", x, "holdToSprint");
+  toggleRow(p, "Hold to Aim (instead of Toggle)", x, "holdToAim");
+  selectRow(p, "Language", "ddLanguage", LANGS.map(l=>({value:l[0],label:l[1]})), x.languageCode, v => x.languageCode = v);
+}
+
+// ---- rebinding ----
+function startListen(action, slot, btn){
+  cancelListen();
+  listening = {action, slot, btn};
+  btn.classList.add("listening"); btn.textContent = "< press key >";
+  setStatus("Press a key for " + prettyAction(action) + " (Esc to cancel)");
+}
+function cancelListen(){
+  if(!listening) return;
+  listening.btn.classList.remove("listening"); listening = null; renderControls();
+}
+function keyNameFromEvent(e){
+  if(e.code) {
+    if(/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
+    if(/^Digit[0-9]$/.test(e.code)) return e.code;
+  const map = {ShiftLeft:"LeftShift",ShiftRight:"RightShift",ControlLeft:"LeftControl",ControlRight:"RightControl",AltLeft:"LeftAlt",AltRight:"RightAlt",Enter:"Return",NumpadEnter:"KeypadEnter",Backquote:"BackQuote"};
+  if(map[e.code]) return map[e.code];
+  if(e.code.indexOf("Numpad")===0) return "Keypad" + e.code.slice(6);
+    return e.code;
+  }
+  return e.key;
+}
+document.addEventListener("keydown", e => {
+  if(!listening) return;
+  e.preventDefault();
+  const L = listening;
+  if(e.key === "Escape"){ listening = null; renderControls(); setStatus("Rebind cancelled"); log("rebind cancelled"); return; }
+  const key = keyNameFromEvent(e);
+  const binds = current.controls.keyBindings;
+  const target = binds.find(b => b.actionName === L.action);
+  const prev = target[L.slot];
+  let conflict = null;
+  if(key !== prev){
+    for(const b of binds){
+      for(const s of ["primaryKeyCode","secondaryKeyCode"]){
+        if(b === target && s === L.slot) continue;
+        if(b[s] === key){ b[s] = prev; conflict = b.actionName; }
+      }
+    }
+  }
+  target[L.slot] = key;
+  listening = null;
+  renderControls(); markDirty();
+  setStatus(conflict ? prettyKey(key) + " was used by " + prettyAction(conflict) + "; swapped to " + prettyKey(prev) : prettyAction(L.action) + " bound to " + prettyKey(key));
+}, true);
+
+// ---- dirty / apply ----
+const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+function markDirty(){ updateDirty(); updateJson(); }
+function updateDirty(){ $("unsaved").hidden = eq(current, saved) && eq(current, applied); }
+function setStatus(s){ $("status").textContent = s; }
+function displayChanged(){ const a = applied.graphics, b = current.graphics; return a.resolutionWidth!==b.resolutionWidth || a.resolutionHeight!==b.resolutionHeight || a.fullScreenMode!==b.fullScreenMode || a.refreshRateHz!==b.refreshRateHz; }
+function modeName(m){ return ["Exclusive Fullscreen","Borderless Window","Windowed"][m] || "?"; }
+function desc(g){ return g.resolutionWidth + " × " + g.resolutionHeight + " @ " + g.refreshRateHz + "Hz · " + modeName(g.fullScreenMode); }
+
+$("btnApply").addEventListener("click", () => {
+  if(listening) cancelListen();
+  if(displayChanged()){
+    startRevert(clone(applied.graphics), clone(current.graphics));
+    applied.audio = clone(current.audio); applied.controls = clone(current.controls); applied.accessibility = clone(current.accessibility);
+  } else {
+    applied = clone(current); saved = clone(current);
+    setStatus("Settings applied and saved"); updateDirty(); updateJson();
+  }
+});
+$("btnReset").addEventListener("click", () => {
+  cancelListen();
+  const d = defaults();
+  current[tab] = clone(d[tab]);
+  renderAll(); setStatus(tab[0].toUpperCase()+tab.slice(1) + " reset to defaults (press Apply to keep)");
+});
+$("btnBack").addEventListener("click", () => {
+  cancelListen();
+  if(revert) finishRevert(false);
+  current = clone(saved); renderAll(); setStatus("Unapplied changes discarded");
+});
+
+// ---- revert modal ----
+function startRevert(prev, cand){
+  if(revert) finishRevert(false, true);
+  revert = {prev, cand, remaining: 10, last: 10};
+  $("revertDesc").textContent = desc(cand);
+  $("revertModal").classList.add("show");
+  updateRevertUi();
+  revert.timer = setInterval(() => {
+    if(!revert) return;
+    revert.remaining -= 0.1;
+    if(revert.remaining <= 0){ revert.remaining = 0; finishRevert(false); return; }
+    updateRevertUi();
+  }, 100);
+}
+function updateRevertUi(){
+  const s = Math.ceil(revert.remaining - 1e-6);
+  $("revertCount").textContent = s; $("revertSecs").textContent = s;
+  $("revertBar").style.width = (revert.remaining/10*100) + "%";
+}
+function finishRevert(kept, silent){
+  if(!revert) return;
+  clearInterval(revert.timer);
+  const r = revert; revert = null;
+  $("revertModal").classList.remove("show");
+  if(kept){
+    applied.graphics = clone(r.cand); current.graphics = clone(r.cand); saved = clone(applied);
+    if(!silent){ setStatus("Display settings kept and saved"); $("revertResult").textContent = "Kept"; }
+  } else {
+    applied.graphics = clone(r.prev); current.graphics = clone(r.prev);
+    if(!silent){ setStatus("Display settings reverted"); $("revertResult").textContent = "Reverted"; }
+  }
+  renderGraphics(); updateDirty(); updateJson(); updateConfirmed();
+}
+$("btnKeep").addEventListener("click", () => finishRevert(true));
+$("btnRevert").addEventListener("click", () => finishRevert(false));
+$("btnSimTimeout").addEventListener("click", () => {
+  showTab("graphics");
+  current.graphics.resolutionWidth = 1600; current.graphics.resolutionHeight = 900; current.graphics.refreshRateHz = 60;
+  renderGraphics(); markDirty();
+  $("btnApply").click();
+});
+function updateConfirmed(){ $("confirmedDisplay").textContent = desc(applied.graphics); }
+
+// ---- tabs & theme ----
+function showTab(t){
+  tab = t;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + t));
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { if(listening) cancelListen(); showTab(b.dataset.tab); }));
+function applyTheme(name){
+  theme = name; current.theme = name;
+  let t = Object.assign({}, THEMES[name]);
+  if(current.accessibility.highContrastUi){ t = Object.assign(t, {bg:"#000000",panel:"#000000",row:"#141414",text:"#ffffff",muted:"#e6e6e6",accent:"#ffe61a",accentText:"#000000",control:"#2e2e2e"}); }
+  const root = document.documentElement.style;
+  for(const k in t) root.setProperty("--" + k, t[k]);
+  document.querySelectorAll(".themeBtn").forEach(b => b.classList.toggle("active", b.dataset.theme === name));
+  drawDb(parseFloat($("dbTest").value));
+  updateJson();
+}
+document.querySelectorAll(".themeBtn").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
+
+// ---- dB canvas ----
+function drawDb(lin){
+  const c = $("dbCanvas"), ctx = c.getContext("2d"); const W = c.width, H = c.height;
+  const cs = getComputedStyle(document.documentElement); const accent = cs.getPropertyValue("--accent").trim() || "#4d9efa";
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = "#0c0f15"; ctx.fillRect(0,0,W,H);
+  const padL = 64, padB = 36, padT = 14, padR = 40;
+  ctx.strokeStyle = "#232a38"; ctx.fillStyle = "#7f8aa0"; ctx.font = "18px sans-serif"; ctx.lineWidth = 1;
+  for(let db=0; db>=-80; db-=20){ const y = padT + (db/-80)*(H-padT-padB); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke(); ctx.fillText(db+" dB", 4, y+6); }
+  for(let x=0; x<=1.001; x+=0.25){ const px = padL + x*(W-padL-padR); ctx.fillText(Math.round(x*100)+"%", px-16, H-10); }
+  ctx.strokeStyle = accent; ctx.lineWidth = 4; ctx.beginPath();
+  for(let i=0;i<=200;i++){ const l = i/200; const db = linearToDb(l); const px = padL + l*(W-padL-padR); const y = padT + (Math.max(-80,db)/-80)*(H-padT-padB); i?ctx.lineTo(px,y):ctx.moveTo(px,y); }
+  ctx.stroke();
+  const db = linearToDb(lin); const px = padL + lin*(W-padL-padR); const y = padT + (db/-80)*(H-padT-padB);
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px,y,8,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
+  $("dbLinear").textContent = pct(lin); $("dbValue").textContent = fmtDb(db); $("dbRound").textContent = dbToLinear(db).toFixed(3);
+}
+$("dbTest").addEventListener("input", e => drawDb(parseFloat(e.target.value)));
+
+// ---- export ----
+const KEYCODE = {"None": 0, "Backspace": 8, "Tab": 9, "Clear": 12, "Return": 13, "Pause": 19, "Escape": 27, "Space": 32, "Exclamation": 33, "DoubleQuote": 34, "Hash": 35, "Dollar": 36, "Percent": 37, "Ampersand": 38, "Quote": 39, "LeftParen": 40, "RightParen": 41, "Asterisk": 42, "Plus": 43, "Comma": 44, "Minus": 45, "Period": 46, "Slash": 47, "Colon": 58, "Semicolon": 59, "Less": 60, "Equals": 61, "Greater": 62, "Question": 63, "At": 64, "LeftBracket": 91, "Backslash": 92, "RightBracket": 93, "Caret": 94, "Underscore": 95, "BackQuote": 96, "LeftCurlyBracket": 123, "Pipe": 124, "RightCurlyBracket": 125, "Tilde": 126, "Delete": 127, "Keypad0": 256, "Keypad1": 257, "Keypad2": 258, "Keypad3": 259, "Keypad4": 260, "Keypad5": 261, "Keypad6": 262, "Keypad7": 263, "Keypad8": 264, "Keypad9": 265, "KeypadPeriod": 266, "KeypadDivide": 267, "KeypadMultiply": 268, "KeypadMinus": 269, "KeypadPlus": 270, "KeypadEnter": 271, "KeypadEquals": 272, "UpArrow": 273, "DownArrow": 274, "RightArrow": 275, "LeftArrow": 276, "Insert": 277, "Home": 278, "End": 279, "PageUp": 280, "PageDown": 281, "Numlock": 300, "CapsLock": 301, "ScrollLock": 302, "RightShift": 303, "LeftShift": 304, "RightControl": 305, "LeftControl": 306, "RightAlt": 307, "LeftAlt": 308, "RightMeta": 309, "RightCommand": 309, "RightApple": 309, "LeftMeta": 310, "LeftCommand": 310, "LeftApple": 310, "LeftWindows": 311, "RightWindows": 312, "AltGr": 313, "Help": 315, "Print": 316, "SysReq": 317, "Break": 318, "Menu": 319, "Digit0": 48, "Alpha0": 48, "Digit1": 49, "Alpha1": 49, "Digit2": 50, "Alpha2": 50, "Digit3": 51, "Alpha3": 51, "Digit4": 52, "Alpha4": 52, "Digit5": 53, "Alpha5": 53, "Digit6": 54, "Alpha6": 54, "Digit7": 55, "Alpha7": 55, "Digit8": 56, "Alpha8": 56, "Digit9": 57, "Alpha9": 57, "a": 97, "b": 98, "c": 99, "d": 100, "e": 101, "f": 102, "g": 103, "h": 104, "i": 105, "j": 106, "k": 107, "l": 108, "m": 109, "n": 110, "o": 111, "p": 112, "q": 113, "r": 114, "s": 115, "t": 116, "u": 117, "v": 118, "w": 119, "x": 120, "y": 121, "z": 122, "F1": 282, "F2": 283, "F3": 284, "F4": 285, "F5": 286, "F6": 287, "F7": 288, "F8": 289, "F9": 290, "F10": 291, "F11": 292, "F12": 293, "F13": 294, "F14": 295, "F15": 296, "Mouse0": 323, "Mouse1": 324, "Mouse2": 325, "Mouse3": 326, "Mouse4": 327, "Mouse5": 328, "Mouse6": 329};
+const CODE_ALIAS = {Minus:"Minus",Equal:"Equals",BracketLeft:"LeftBracket",BracketRight:"RightBracket",Backslash:"Backslash",Semicolon:"Semicolon",Quote:"Quote",Comma:"Comma",Period:"Period",Slash:"Slash",Backquote:"BackQuote",NumpadDecimal:"KeypadPeriod",NumpadDivide:"KeypadDivide",NumpadMultiply:"KeypadMultiply",NumpadSubtract:"KeypadMinus",NumpadAdd:"KeypadPlus",NumpadEqual:"KeypadEquals",CapsLock:"CapsLock",NumLock:"Numlock",ScrollLock:"ScrollLock",PrintScreen:"Print",Pause:"Pause",ContextMenu:"Menu",Delete:"Delete",Insert:"Insert",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown"};
+function keyCodeInt(name){
+  if(name == null || name === "") return 0;
+  if(typeof name === "number") return name;
+  if(CODE_ALIAS[name]) name = CODE_ALIAS[name];
+  if(/^[A-Z]$/.test(name)) name = name.toLowerCase();
+  if(name in KEYCODE) return KEYCODE[name];
+  const m = /^Arrow(Up|Down|Left|Right)$/.exec(name); if(m) return KEYCODE[m[1] + "Arrow"];
+  return 0;
+}
+// Exports schema v1 exactly as Unity JsonUtility serializes SettingsData: KeyCode values are integers.
+function exportObject(){
+  const o = clone(current); o.schemaVersion = 1; delete o.theme;
+  o.controls.keyBindings = o.controls.keyBindings.map(b => ({actionName: b.actionName, primaryKeyCode: keyCodeInt(b.primaryKeyCode), secondaryKeyCode: keyCodeInt(b.secondaryKeyCode)}));
+  return o;
+}
+function updateJson(){ const o = exportObject(); const txt = JSON.stringify(o, null, 2); $("jsonPreview").textContent = LITE ? txt.split("\n").slice(0, 14).join("\n") + "\n  ...\n}" : txt; }
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(()=> t.style.display="none", 1800); }
+if(!LITE){
+  $("btnExport").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(exportObject(), null, 2)], {type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "settingsforge_defaults.json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000); toast("Exported settingsforge_defaults.json");
+  });
+  $("btnCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(JSON.stringify(exportObject(), null, 2)); toast("JSON copied"); } catch(e){ toast("Copy unavailable"); } });
+}
+
+// Expose for automated tests
+window.SettingsForgePreview = {
+  getState: () => ({current: clone(current), applied: clone(applied), saved: clone(saved), tab, theme, revertActive: !!revert, listening: !!listening}),
+  linearToDb, dbToLinear, showTab, applyTheme,
+  startRevertSimulation: () => $("btnSimTimeout").click()
+};
+function log(){}
+
+applyTheme("DarkSlate");
+renderAll();
+drawDb(1);
+})();
+</script>
+</body>
+</html>
